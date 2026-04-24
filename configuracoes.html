@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Despensa — Configurações</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .cfg-profile { background: var(--purple-dark); padding: 10px 16px 18px; display: flex; flex-direction: column; align-items: center; }
+    .cfg-av { width: 64px; height: 64px; border-radius: 50%; background: var(--yellow); border: 3px solid #111; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; color: #111; position: relative; margin-bottom: 8px; }
+    .av-edit { position: absolute; bottom: 0; right: 0; width: 20px; height: 20px; border-radius: 50%; background: #1a1a1a; border: 2px solid var(--purple); display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; }
+    .cfg-name  { font-size: 18px; font-weight: 900; color: #fff; }
+    .cfg-email { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+    .cfg-sec-label { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 14px 0 7px; }
+    .cfg-row { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 12px 13px; margin-bottom: 6px; cursor: pointer; }
+    .cfg-row-icon { font-size: 18px; width: 24px; text-align: center; }
+    .cfg-row-title { font-size: 14px; font-weight: 700; color: #fff; }
+    .cfg-row-sub   { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .cfg-right { color: var(--text-muted); font-size: 14px; margin-left: auto; }
+    .toggle-sw { width: 40px; height: 22px; border-radius: 11px; background: var(--border); position: relative; cursor: pointer; flex-shrink: 0; margin-left: auto; transition: background 0.2s; }
+    .toggle-sw.on { background: var(--green-light); }
+    .toggle-sw::after { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: left 0.2s; }
+    .toggle-sw.on::after { left: 21px; }
+    .btn-logout { width: 100%; padding: 14px; background: transparent; color: #EF5350; font-size: 14px; font-weight: 800; border: 1.5px solid rgba(239,83,80,0.4); border-radius: 14px; cursor: pointer; font-family: inherit; margin-top: 10px; }
+    .ver-tag { text-align: center; font-size: 11px; color: #444; margin-top: 10px; padding-bottom: 4px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="status-bar purple"><span>9:41</span><span>▲▲▲ ▮</span></div>
+
+  <div class="page-header">
+    <a href="home.html" class="back-btn">←</a>
+    <h1>Configurações</h1>
+    <span style="width:24px;"></span>
+  </div>
+
+  <div class="cfg-profile">
+    <div class="cfg-av" id="cfg-avatar">A<div class="av-edit">✏</div></div>
+    <div class="cfg-name"  id="cfg-nome">Arthur</div>
+    <div class="cfg-email" id="cfg-email">arthur@email.com</div>
+  </div>
+
+  <div class="body-scroll">
+
+    <div class="cfg-sec-label">Conta</div>
+    <div class="cfg-row" onclick="editProfile()">
+      <span class="cfg-row-icon">👤</span>
+      <div><div class="cfg-row-title">Editar perfil</div><div class="cfg-row-sub">Nome, foto e dados pessoais</div></div>
+      <span class="cfg-right">›</span>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">🔒</span>
+      <div><div class="cfg-row-title">Senha e segurança</div><div class="cfg-row-sub">Alterar senha</div></div>
+      <span class="cfg-right">›</span>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">👨‍👩‍👧</span>
+      <div><div class="cfg-row-title">Membros da família</div><div class="cfg-row-sub">Compartilhar despensa</div></div>
+      <span class="cfg-right">›</span>
+    </div>
+
+    <div class="cfg-sec-label">Notificações</div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">🔔</span>
+      <div><div class="cfg-row-title">Alertas de validade</div><div class="cfg-row-sub">Avisar 1, 2 e 5 dias antes</div></div>
+      <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">🥗</span>
+      <div><div class="cfg-row-title">Sugestão de receitas</div><div class="cfg-row-sub">Diariamente às 11h</div></div>
+      <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">🤝</span>
+      <div><div class="cfg-row-title">Doações próximas</div><div class="cfg-row-sub">Vizinhos buscando itens</div></div>
+      <div class="toggle-sw" onclick="this.classList.toggle('on')"></div>
+    </div>
+
+    <div class="cfg-sec-label">Preferências</div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">🌙</span>
+      <div><div class="cfg-row-title">Tema escuro</div><div class="cfg-row-sub">Aparência do app</div></div>
+      <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">📍</span>
+      <div><div class="cfg-row-title">Localização</div><div class="cfg-row-sub">Para sugerir doações próximas</div></div>
+      <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">🌐</span>
+      <div><div class="cfg-row-title">Idioma</div><div class="cfg-row-sub">Português (Brasil)</div></div>
+      <span class="cfg-right">›</span>
+    </div>
+
+    <div class="cfg-sec-label">Suporte</div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">❓</span>
+      <div><div class="cfg-row-title">Ajuda e tutoriais</div></div>
+      <span class="cfg-right">›</span>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-row-icon">📋</span>
+      <div><div class="cfg-row-title">Termos e privacidade</div></div>
+      <span class="cfg-right">›</span>
+    </div>
+
+    <button class="btn-logout" onclick="doLogout()">Sair da conta</button>
+    <div class="ver-tag">Despensa v1.0.0 · feito para o Brasil 🌿</div>
+
+  </div>
+
+  <nav class="nav-bar">
+    <a class="nav-item" href="home.html"><span class="nav-icon">🏠</span><span class="nav-lbl active">Início</span></a>
+    <a class="nav-item" href="despensa.html"><span class="nav-icon">🧺</span><span class="nav-lbl">Dispensa</span></a>
+    <a class="nav-item" href="receitas.html"><span class="nav-icon">🥗</span><span class="nav-lbl">Receitas</span></a>
+    <a class="nav-item" href="#" onclick="return false;"><span class="nav-icon-scan">📷</span><span class="nav-lbl">Scan</span></a>
+    <a class="nav-item" href="compras.html"><span class="nav-icon">🛒</span><span class="nav-lbl">Compras</span></a>
+    <a class="nav-item" href="doacao.html"><span class="nav-icon">🤝</span><span class="nav-lbl">Doar</span></a>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="js/db.js"></script>
+<script>
+  DB.requireAuth();
+  const s = DB.getSession();
+  document.getElementById('cfg-avatar').childNodes[0].textContent = s.nome[0].toUpperCase();
+  document.getElementById('cfg-nome').textContent = s.nome;
+  document.getElementById('cfg-email').textContent = s.email;
+
+  function editProfile() {
+    const nome = prompt('Novo nome:', s.nome);
+    if (nome && nome.trim()) {
+      const users = DB.getUsers().map(u => u.id === s.id ? { ...u, nome: nome.trim() } : u);
+      DB.saveUsers(users);
+      const updated = { ...s, nome: nome.trim() };
+      localStorage.setItem('dp_session', JSON.stringify(updated));
+      document.getElementById('cfg-nome').textContent = nome.trim();
+      document.getElementById('cfg-avatar').childNodes[0].textContent = nome.trim()[0].toUpperCase();
+      DB.showToast('✅ Nome atualizado!');
+    }
+  }
+
+  function doLogout() {
+    if (confirm('Deseja sair da conta?')) { DB.logout(); window.location.href = 'index.html'; }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Despensa — Início</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- STATUS BAR -->
+  <div class="status-bar purple">
+    <span>9:41</span><span>▲▲▲ ▮</span>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-top">
+      <div class="avatar" id="h-avatar">A</div>
+      <div class="hero-text">
+        <div class="greeting">Bem-Vindo</div>
+        <div class="username" id="h-username">Arthur</div>
+      </div>
+      <div class="hero-menu" onclick="window.location.href='configuracoes.html'">&#9776;</div>
+    </div>
+    <div class="badges">
+      <div class="badge"><span class="num" id="b-total">0</span><span class="lbl">Itens</span></div>
+      <div class="badge"><span class="num warn" id="b-urgent">0</span><span class="lbl">Vencendo</span></div>
+      <div class="badge"><span class="num" id="b-saved">R$24</span><span class="lbl">Economizados</span></div>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="body-scroll">
+
+    <div class="section-title">Alertas de Validade</div>
+    <div id="alertas-list"></div>
+
+    <div class="divider"></div>
+
+    <div class="section-title">Receitas para Hoje — use agora</div>
+    <div id="receitas-list"></div>
+
+  </div>
+
+  <!-- NAV -->
+  <nav class="nav-bar">
+    <a class="nav-item" href="home.html">
+      <span class="nav-icon">🏠</span><span class="nav-lbl active">Início</span>
+    </a>
+    <a class="nav-item" href="despensa.html">
+      <span class="nav-icon">🧺</span><span class="nav-lbl">Dispensa</span>
+    </a>
+    <a class="nav-item" href="receitas.html">
+      <span class="nav-icon">🥗</span><span class="nav-lbl">Receitas</span>
+    </a>
+    <a class="nav-item" href="#" onclick="Scanner.open();return false;">
+      <span class="nav-icon-scan">📷</span><span class="nav-lbl">Scan</span>
+    </a>
+    <a class="nav-item" href="compras.html">
+      <span class="nav-icon">🛒</span><span class="nav-lbl">Compras</span>
+    </a>
+    <a class="nav-item" href="doacao.html">
+      <span class="nav-icon">🤝</span><span class="nav-lbl">Doar</span>
+    </a>
+  </nav>
+
+</div>
+
+<!-- SCANNER MODAL -->
+<div class="scanner-modal" id="scanner-modal">
+  <div class="scanner-title">Escanear código de barras</div>
+  <div id="scanner-container">
+    <div class="scanner-corners"></div>
+  </div>
+  <div class="scanner-hint">Aponte a câmera para o código de barras do produto</div>
+  <div id="scanner-result"></div>
+  <button class="btn-close-scanner" id="btn-close-scanner">Fechar</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/scanner.js"></script>
+<script>
+  DB.requireAuth();
+  const session = DB.getSession();
+
+  // Preenche header
+  document.getElementById('h-username').textContent = session.nome;
+  document.getElementById('h-avatar').textContent = session.nome[0].toUpperCase();
+
+  // Badges
+  const items = DB.getDespensa();
+  document.getElementById('b-total').textContent = items.length;
+  const urgent = items.filter(i => DB.daysLeft(i.validade) <= 2);
+  document.getElementById('b-urgent').textContent = urgent.length;
+
+  // Alertas de validade
+  function renderAlertas() {
+    const list = DB.getDespensa()
+      .map(i => ({ ...i, days: DB.daysLeft(i.validade) }))
+      .filter(i => i.days <= 5)
+      .sort((a, b) => a.days - b.days)
+      .slice(0, 3);
+
+    const el = document.getElementById('alertas-list');
+    if (!list.length) {
+      el.innerHTML = '<p style="color:#777;text-align:center;font-size:13px;">Nenhum item vencendo em breve 🎉</p>';
+      return;
+    }
+    el.innerHTML = list.map(i => {
+      let dotClass = 'dot-green', statusClass = 's-green', statusText = `${i.days} Dias Restantes`;
+      if (i.days <= 0) { dotClass = 'dot-red'; statusClass = 's-red'; statusText = 'Vencido Hoje!'; }
+      else if (i.days <= 2) { dotClass = 'dot-amber'; statusClass = 's-amber'; statusText = `${i.days} Dias Restantes`; }
+      return `<div class="alert-card">
+        <div class="dot ${dotClass}"></div>
+        <div class="alert-name">${i.nome}</div>
+        <div class="alert-status ${statusClass}">${statusText}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Receitas sugeridas
+  function renderReceitas() {
+    const receitas = DB.getReceitasBase().slice(0, 2);
+    const el = document.getElementById('receitas-list');
+    el.innerHTML = receitas.map(r => `
+      <div class="recipe-card-home">
+        <div class="recipe-top-row">
+          <div class="recipe-icon">${r.id === 1 ? '🥗' : r.id === 4 ? '🥤' : '🍲'}</div>
+          <div class="recipe-name">${r.nome}</div>
+          <div class="recipe-time">⏱ ${r.tempo} min</div>
+        </div>
+        <div class="recipe-bottom-row">
+          <div class="recipe-ingr">${r.ingredientes.join(' · ')}</div>
+          <span class="tag tag-gray">${r.dificuldade}</span>
+          <span class="tag tag-urgent">${r.urgente} itens urgentes</span>
+        </div>
+      </div>`).join('');
+  }
+
+  renderAlertas();
+  renderReceitas();
+</script>
+</body>
+</html>

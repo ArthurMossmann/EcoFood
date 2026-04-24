@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Despensa — Lista de Compras</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <div class="status-bar purple"><span>9:41</span><span>▲▲▲ ▮</span></div>
+
+  <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;">
+    <div style="display:flex;align-items:center;gap:10px;width:100%;">
+      <a href="home.html" class="back-btn">←</a>
+      <h1>Lista de compras</h1>
+      <span class="menu-icon" style="margin-left:auto;">&#9776;</span>
+    </div>
+    <p style="color:rgba(255,255,255,0.6);font-size:12px;font-weight:700;margin-left:30px;" id="lista-info">Semana • 0 itens</p>
+  </div>
+
+  <!-- BODY -->
+  <div class="body-scroll">
+
+    <div class="week-tabs">
+      <button class="week-tab active" id="tab-semana" onclick="setTab('semana')">Lista da Semana</button>
+      <button class="week-tab"        id="tab-mes"    onclick="setTab('mes')">Lista do Mês</button>
+    </div>
+
+    <div class="smart-box">
+      <div class="s-title">Sugestão inteligente</div>
+      <div class="s-sub">Baseada no seu consumo dos últimos 30 dias</div>
+    </div>
+
+    <div class="list-action-row">
+      <button class="list-btn" onclick="openAddListaModal()">+ Adicionar itens</button>
+      <button class="list-btn" onclick="removeChecked()">— Remover marcados</button>
+      <button class="list-btn" onclick="editMode()">✏️ Editar</button>
+    </div>
+
+    <!-- CATEGORY TABS -->
+    <div class="cat-tabs" id="cat-tabs"></div>
+
+    <!-- LIST -->
+    <div id="lista-body"></div>
+
+  </div>
+
+  <nav class="nav-bar">
+    <a class="nav-item" href="home.html"><span class="nav-icon">🏠</span><span class="nav-lbl">Início</span></a>
+    <a class="nav-item" href="despensa.html"><span class="nav-icon">🧺</span><span class="nav-lbl">Dispensa</span></a>
+    <a class="nav-item" href="receitas.html"><span class="nav-icon">🥗</span><span class="nav-lbl">Receitas</span></a>
+    <a class="nav-item" href="#" onclick="Scanner.open();return false;"><span class="nav-icon-scan">📷</span><span class="nav-lbl">Scan</span></a>
+    <a class="nav-item" href="compras.html"><span class="nav-icon">🛒</span><span class="nav-lbl active">Compras</span></a>
+    <a class="nav-item" href="doacao.html"><span class="nav-icon">🤝</span><span class="nav-lbl">Doar</span></a>
+  </nav>
+</div>
+
+<div class="scanner-modal" id="scanner-modal">
+  <div class="scanner-title">Escanear código de barras</div>
+  <div id="scanner-container"><div class="scanner-corners"></div></div>
+  <div class="scanner-hint">Aponte a câmera para o código de barras</div>
+  <div id="scanner-result"></div>
+  <button class="btn-close-scanner" id="btn-close-scanner">Fechar</button>
+</div>
+
+<!-- ADD LISTA MODAL -->
+<div class="modal-overlay" id="add-lista-modal">
+  <div class="modal-sheet">
+    <h3>Adicionar item</h3>
+    <input id="la-nome"       class="input-field" type="text" placeholder="Nome do item" style="margin-bottom:10px;">
+    <input id="la-quantidade" class="input-field" type="text" placeholder="Quantidade (ex: 1 kg)" style="margin-bottom:10px;">
+    <select id="la-categoria" class="input-field" style="margin-bottom:10px;">
+      <option>Hortifruti</option>
+      <option>Proteínas</option>
+      <option>Laticínios</option>
+      <option>Higiene</option>
+      <option>Outros</option>
+    </select>
+    <div class="modal-btns">
+      <button class="btn-cancel"  onclick="closeAddListaModal()">Cancelar</button>
+      <button class="btn-confirm" onclick="saveListaItem()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/scanner.js"></script>
+<script>
+  DB.requireAuth();
+  let currentCat = 'Todos';
+
+  function setTab(t) {
+    document.getElementById('tab-semana').classList.toggle('active', t === 'semana');
+    document.getElementById('tab-mes').classList.toggle('active', t === 'mes');
+    renderLista();
+  }
+
+  function renderLista() {
+    const items = DB.getLista();
+    document.getElementById('lista-info').textContent = `Semana • ${items.length} itens`;
+
+    // Categorias
+    const cats = ['Todos', ...new Set(items.map(i => i.categoria))];
+    document.getElementById('cat-tabs').innerHTML = cats.map(c =>
+      `<button class="cat-tab ${c === currentCat ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
+    ).join('');
+
+    let filtered = currentCat === 'Todos' ? items : items.filter(i => i.categoria === currentCat);
+
+    // Agrupa por categoria
+    const byCat = {};
+    filtered.forEach(i => {
+      if (!byCat[i.categoria]) byCat[i.categoria] = [];
+      byCat[i.categoria].push(i);
+    });
+
+    let html = '';
+    for (const [cat, catItems] of Object.entries(byCat)) {
+      html += `<div class="cat-header">${cat}</div>`;
+      html += catItems.map(i => `
+        <div class="shopping-item">
+          <div class="check-box ${i.checked ? 'checked' : ''}" onclick="toggleItem(${i.id})">
+            ${i.checked ? '✓' : ''}
+          </div>
+          <span class="item-name ${i.checked ? 'done' : ''}">${i.nome}</span>
+          <span class="item-qty">${i.quantidade}</span>
+          ${i.ia ? '<span class="ia-badge">IA</span>' : ''}
+          <button onclick="removeListaItem(${i.id})" style="background:none;border:none;color:#666;font-size:16px;cursor:pointer;">🗑</button>
+        </div>`).join('');
+    }
+    document.getElementById('lista-body').innerHTML = html || '<p style="color:#777;text-align:center;margin-top:20px;">Lista vazia. Adicione itens!</p>';
+  }
+
+  function setCat(cat) { currentCat = cat; renderLista(); }
+
+  function toggleItem(id) { DB.toggleListaItem(id); renderLista(); }
+
+  function removeListaItem(id) { DB.removeListaItem(id); renderLista(); DB.showToast('Item removido.'); }
+
+  function removeChecked() {
+    const items = DB.getLista().filter(i => !i.checked);
+    DB.saveLista(items);
+    renderLista();
+    DB.showToast('Itens marcados removidos.');
+  }
+
+  function editMode() { DB.showToast('Toque no 🗑 para remover itens.'); }
+
+  function openAddListaModal() { document.getElementById('add-lista-modal').classList.add('open'); }
+  function closeAddListaModal() { document.getElementById('add-lista-modal').classList.remove('open'); }
+
+  function saveListaItem() {
+    const nome = document.getElementById('la-nome').value.trim();
+    if (!nome) { DB.showToast('Digite o nome do item.'); return; }
+    DB.addListaItem({
+      nome,
+      quantidade: document.getElementById('la-quantidade').value || '1 un',
+      categoria:  document.getElementById('la-categoria').value,
+      ia: false,
+    });
+    closeAddListaModal();
+    renderLista();
+    DB.showToast('✅ Item adicionado!');
+  }
+
+  renderLista();
+</script>
+</body>
+</html>

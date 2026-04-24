@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Despensa — Login</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- LOGIN -->
+  <div id="view-login" class="login-wrap">
+    <div class="login-logo">
+      <div class="logo-icon">🌿</div>
+      <div class="logo-name">Despensa</div>
+      <div class="logo-sub">Menos desperdício, mais sabor</div>
+    </div>
+
+    <div id="login-error" style="color:#EF5350;font-size:13px;font-weight:700;text-align:center;margin-bottom:10px;min-height:18px;"></div>
+
+    <div class="input-group">
+      <label class="input-label">E-mail</label>
+      <input id="l-email" class="input-field" type="email" placeholder="seu@email.com" autocomplete="email">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Senha</label>
+      <div class="input-row">
+        <input id="l-senha" class="input-field" type="password" placeholder="••••••••" autocomplete="current-password">
+        <button class="eye-btn" onclick="toggleEye('l-senha',this)">👁</button>
+      </div>
+    </div>
+
+    <div class="forgot-link"><a href="#">Esqueceu a senha?</a></div>
+
+    <button class="btn-primary" onclick="doLogin()">Entrar</button>
+
+    <div class="divider-or">
+      <hr><span>ou continue com</span><hr>
+    </div>
+
+    <button class="social-btn">🔵&nbsp; Entrar com Google</button>
+    <button class="social-btn">🍎&nbsp; Entrar com Apple</button>
+
+    <div class="register-link">
+      Não tem conta? <a onclick="showView('view-register')">Cadastre-se grátis</a>
+    </div>
+  </div>
+
+  <!-- CADASTRO -->
+  <div id="view-register" class="login-wrap hidden">
+    <div class="login-logo">
+      <div class="logo-icon">🌿</div>
+      <div class="logo-name">Criar conta</div>
+      <div class="logo-sub">Junte-se à comunidade</div>
+    </div>
+
+    <div id="reg-error" style="color:#EF5350;font-size:13px;font-weight:700;text-align:center;margin-bottom:10px;min-height:18px;"></div>
+
+    <div class="input-group">
+      <label class="input-label">Nome</label>
+      <input id="r-nome" class="input-field" type="text" placeholder="Seu nome">
+    </div>
+    <div class="input-group">
+      <label class="input-label">E-mail</label>
+      <input id="r-email" class="input-field" type="email" placeholder="seu@email.com">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Senha</label>
+      <div class="input-row">
+        <input id="r-senha" class="input-field" type="password" placeholder="Mínimo 6 caracteres">
+        <button class="eye-btn" onclick="toggleEye('r-senha',this)">👁</button>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="doRegister()" style="margin-top:4px;">Criar conta</button>
+
+    <div class="register-link" style="margin-top:14px;">
+      Já tem conta? <a onclick="showView('view-login')">Entrar</a>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/db.js"></script>
+<script>
+  // Se já está logado, vai direto para home
+  if (DB.getSession()) window.location.href = 'home.html';
+
+  function showView(id) {
+    document.querySelectorAll('.login-wrap').forEach(v => v.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    document.getElementById('login-error').textContent = '';
+    document.getElementById('reg-error').textContent = '';
+  }
+
+  function toggleEye(fieldId, btn) {
+    const f = document.getElementById(fieldId);
+    f.type = f.type === 'password' ? 'text' : 'password';
+    btn.textContent = f.type === 'password' ? '👁' : '🙈';
+  }
+
+  function doLogin() {
+    const email = document.getElementById('l-email').value.trim();
+    const senha = document.getElementById('l-senha').value;
+    if (!email || !senha) {
+      document.getElementById('login-error').textContent = 'Preencha todos os campos.';
+      return;
+    }
+    const r = DB.loginUser(email, senha);
+    if (!r.ok) {
+      document.getElementById('login-error').textContent = r.msg;
+      return;
+    }
+    DB.seedDemo();
+    window.location.href = 'home.html';
+  }
+
+  function doRegister() {
+    const nome  = document.getElementById('r-nome').value.trim();
+    const email = document.getElementById('r-email').value.trim();
+    const senha = document.getElementById('r-senha').value;
+    if (!nome || !email || !senha) {
+      document.getElementById('reg-error').textContent = 'Preencha todos os campos.';
+      return;
+    }
+    if (senha.length < 6) {
+      document.getElementById('reg-error').textContent = 'A senha deve ter pelo menos 6 caracteres.';
+      return;
+    }
+    const r = DB.createUser(nome, email, senha);
+    if (!r.ok) {
+      document.getElementById('reg-error').textContent = r.msg;
+      return;
+    }
+    DB.loginUser(email, senha);
+    DB.seedDemo();
+    window.location.href = 'home.html';
+  }
+
+  // Enter nos campos
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (!document.getElementById('view-login').classList.contains('hidden')) doLogin();
+      else doRegister();
+    }
+  });
+</script>
+</body>
+</html>

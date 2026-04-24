@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Despensa — Receitas</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <div class="status-bar purple"><span>9:41</span><span>▲▲▲ ▮</span></div>
+
+  <div class="page-header">
+    <a href="home.html" class="back-btn">←</a>
+    <h1>Receitas Sugeridas</h1>
+    <span class="menu-icon">&#9776;</span>
+  </div>
+
+  <!-- SUB-HEADER -->
+  <div style="background:var(--purple-dark);padding:6px 14px 14px;">
+    <p style="color:rgba(255,255,255,0.8);font-size:13px;font-weight:700;text-align:center;margin-bottom:10px;">Use antes que estrague</p>
+    <div class="ingredient-pills" id="ing-pills"></div>
+  </div>
+
+  <!-- BODY -->
+  <div class="body-scroll">
+    <div class="action-row">
+      <button class="action-btn">🔍 Buscar Receitas...</button>
+      <button class="action-btn">+ Adicionar</button>
+    </div>
+    <button class="action-btn-full">🎬 Gravar Receitas</button>
+
+    <div id="recipes-list"></div>
+  </div>
+
+  <nav class="nav-bar">
+    <a class="nav-item" href="home.html"><span class="nav-icon">🏠</span><span class="nav-lbl">Início</span></a>
+    <a class="nav-item" href="despensa.html"><span class="nav-icon">🧺</span><span class="nav-lbl">Dispensa</span></a>
+    <a class="nav-item" href="receitas.html"><span class="nav-icon">🥗</span><span class="nav-lbl active">Receitas</span></a>
+    <a class="nav-item" href="#" onclick="Scanner.open();return false;"><span class="nav-icon-scan">📷</span><span class="nav-lbl">Scan</span></a>
+    <a class="nav-item" href="compras.html"><span class="nav-icon">🛒</span><span class="nav-lbl">Compras</span></a>
+    <a class="nav-item" href="doacao.html"><span class="nav-icon">🤝</span><span class="nav-lbl">Doar</span></a>
+  </nav>
+</div>
+
+<div class="scanner-modal" id="scanner-modal">
+  <div class="scanner-title">Escanear código de barras</div>
+  <div id="scanner-container"><div class="scanner-corners"></div></div>
+  <div class="scanner-hint">Aponte a câmera para o código de barras</div>
+  <div id="scanner-result"></div>
+  <button class="btn-close-scanner" id="btn-close-scanner">Fechar</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/scanner.js"></script>
+<script>
+  DB.requireAuth();
+
+  // Pills de ingredientes urgentes
+  const urgent = DB.getDespensa()
+    .filter(i => DB.daysLeft(i.validade) <= 5)
+    .slice(0, 6);
+  document.getElementById('ing-pills').innerHTML =
+    urgent.map(i => `<span class="ing-pill">${i.nome}</span>`).join('') ||
+    '<span style="color:rgba(255,255,255,0.5);font-size:12px;">Nenhum item urgente</span>';
+
+  // Receitas
+  const receitas = DB.getReceitasBase();
+  const icons = { 1: '🥗', 2: '🥤', 3: '🍲', 4: '🥤' };
+
+  document.getElementById('recipes-list').innerHTML = receitas.map((r, idx) => `
+    <div class="recipe-card-full ${idx === 0 ? 'highlight' : ''}">
+      <div class="r-header">
+        <div class="r-title">${r.nome}</div>
+        <div class="r-time">${r.tempo} min</div>
+      </div>
+      <div class="r-urgent ${r.urgente >= 3 ? '' : 'amber-txt'}">Use ${r.urgente} itens urgentes</div>
+      <div class="r-tags">
+        <span class="tag-dark">${r.dificuldade}</span>
+        ${r.tags.map(t => `<span class="tag-dark">${t}</span>`).join('')}
+        <span class="tag-video" onclick="openVideo('${r.nome}')">Video da Receita</span>
+      </div>
+    </div>`).join('');
+
+  function openVideo(nome) {
+    const query = encodeURIComponent('receita ' + nome);
+    window.open(`https://www.youtube.com/results?search_query=${query}`, '_blank');
+  }
+</script>
+</body>
+</html>

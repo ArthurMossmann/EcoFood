@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Despensa — Doação</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <div class="status-bar purple"><span>9:41</span><span>▲▲▲ ▮</span></div>
+
+  <div class="page-header">
+    <a href="home.html" class="back-btn">←</a>
+    <h1>Doar Alimentos</h1>
+    <span class="menu-icon">&#9776;</span>
+  </div>
+
+  <!-- HERO -->
+  <div class="donation-hero">
+    <div class="big-icon">🤝</div>
+    <div class="d-title">Compartilhe o que sobrou</div>
+    <div class="d-sub">Vizinhos e instituições próximas</div>
+  </div>
+
+  <!-- BODY -->
+  <div class="body-scroll">
+
+    <div class="section-title-left">Disponíveis para doação</div>
+    <div id="doacao-list"></div>
+
+    <div class="divider"></div>
+
+    <div class="section-title-left">Vizinhos próximos</div>
+
+    <div class="neighbor-card">
+      <div class="neighbor-av">L</div>
+      <div class="neighbor-info">
+        <div class="neighbor-name">Lucas B.</div>
+        <div class="neighbor-dist">📍 120 m</div>
+        <div class="neighbor-accept">Aceita laticínios</div>
+      </div>
+      <button class="btn-send" onclick="enviar('Lucas B.')">Enviar</button>
+    </div>
+
+    <div class="neighbor-card">
+      <div class="neighbor-av">G</div>
+      <div class="neighbor-info">
+        <div class="neighbor-name">Gabirel D.</div>
+        <div class="neighbor-dist">📍 320 m</div>
+        <div class="neighbor-accept">Aceita tudo</div>
+      </div>
+      <button class="btn-send" onclick="enviar('Gabirel D.')">Enviar</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="cta-btn" onclick="agendar()">
+      <span style="font-size:20px;">📦</span> Agendar coleta
+    </button>
+
+  </div>
+
+  <nav class="nav-bar">
+    <a class="nav-item" href="home.html"><span class="nav-icon">🏠</span><span class="nav-lbl">Início</span></a>
+    <a class="nav-item" href="despensa.html"><span class="nav-icon">🧺</span><span class="nav-lbl">Dispensa</span></a>
+    <a class="nav-item" href="receitas.html"><span class="nav-icon">🥗</span><span class="nav-lbl">Receitas</span></a>
+    <a class="nav-item" href="#" onclick="Scanner.open();return false;"><span class="nav-icon-scan">📷</span><span class="nav-lbl">Scan</span></a>
+    <a class="nav-item" href="compras.html"><span class="nav-icon">🛒</span><span class="nav-lbl">Compras</span></a>
+    <a class="nav-item" href="doacao.html"><span class="nav-icon">🤝</span><span class="nav-lbl active">Doar</span></a>
+  </nav>
+</div>
+
+<div class="scanner-modal" id="scanner-modal">
+  <div class="scanner-title">Escanear código de barras</div>
+  <div id="scanner-container"><div class="scanner-corners"></div></div>
+  <div class="scanner-hint">Aponte a câmera para o código de barras</div>
+  <div id="scanner-result"></div>
+  <button class="btn-close-scanner" id="btn-close-scanner">Fechar</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/scanner.js"></script>
+<script>
+  DB.requireAuth();
+
+  const thumbColors = { 0: 'thumb-red', 1: 'thumb-amber', 2: 'thumb-amber' };
+
+  function renderDoacao() {
+    const items = DB.getDespensa()
+      .map(i => ({ ...i, days: DB.daysLeft(i.validade) }))
+      .filter(i => i.days <= 3)
+      .sort((a, b) => a.days - b.days);
+
+    const el = document.getElementById('doacao-list');
+    if (!items.length) {
+      el.innerHTML = '<p style="color:#777;text-align:center;font-size:13px;">Nenhum item urgente para doação.</p>';
+      return;
+    }
+    el.innerHTML = items.map(i => {
+      const thumbClass = i.days <= 0 ? 'thumb-red' : 'thumb-amber';
+      const badgeClass = i.days <= 0 ? 'exp-today' : 'exp-2days';
+      const badgeText  = i.days <= 0 ? 'Hoje' : `${i.days} dias`;
+      return `<div class="donate-food-card">
+        <div class="food-thumb ${thumbClass}">${i.emoji || '🍽️'}</div>
+        <div class="df-info">
+          <div class="df-name">${i.nome}</div>
+          <div class="df-qty">${i.quantidade} ${i.unidade || ''}</div>
+        </div>
+        <span class="exp-badge ${badgeClass}">${badgeText}</span>
+        <button class="btn-donate-green" onclick="doarItem(${i.id},'${i.nome}')">Doar</button>
+      </div>`;
+    }).join('');
+  }
+
+  function doarItem(id, nome) {
+    if (confirm(`Confirmar doação de "${nome}"?`)) {
+      const item = DB.getDespensa().find(i => i.id === id);
+      DB.addDoacao(item);
+      DB.removeItem(id);
+      renderDoacao();
+      DB.showToast(`✅ "${nome}" enviado para doação!`);
+    }
+  }
+
+  function enviar(nome) { DB.showToast(`📨 Solicitação enviada para ${nome}!`); }
+
+  function agendar() { DB.showToast('📅 Agendamento enviado! Em breve entraremos em contato.'); }
+
+  renderDoacao();
+</script>
+</body>
+</html>
